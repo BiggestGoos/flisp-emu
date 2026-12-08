@@ -1,9 +1,12 @@
 
 import Test.Hspec
 
+import qualified Data.Bit as Bit
+
 main :: IO ()
 main = hspec spec
 
 spec :: Spec
 spec = do
-  pure ()
+  describe "Types" $ do
+    Bit.spec
