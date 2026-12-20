@@ -1,4 +1,4 @@
-# flisp-emu - Library for emulating the FLIS processor, a simple 8-bit processor with a "FLexible Instruction Set"
+# flisp-emu | 8-bit processor with a "FLexible Instruction Set"
 
 flisp-emu is written as a Haskell library and can be used to create FLISP emulators.
 
