@@ -115,7 +115,6 @@ instance Bounded Byte where
 
 instance Enum Byte where
   toEnum = fromInteger . toInteger
-  fromEnum :: Byte -> Int
   fromEnum = foldrBits (\b acc -> acc * 2 + (fromEnum . toBool $ b)) 0
 
 -- Helpers
