@@ -1,11 +1,13 @@
 module Flisp.Data.Register
 (
   Register,
-  createRegister,
+  create,
   Gate,
-  readRegister,
-  writeRegister,
+  read,
+  write,
 ) where
+
+import Prelude hiding (read)
 
 import Flisp.Data.Bit
 import Flisp.Data.Byte
@@ -16,8 +18,8 @@ newtype Register = Register (Status Byte)
   deriving (Show)
 
 -- | Creates a register, initialized with a byte of some status.
-createRegister :: Status Byte -> Register
-createRegister = Register
+create :: Status Byte -> Register
+create = Register
 
 -- | Gate bit for interacting with registers. 'One' means open,
 -- and 'Zero' means closed.
@@ -25,12 +27,12 @@ type Gate = Bit
 
 -- | Reads the register, gated by a gate-bit,
 -- giving a byte with some status.
-readRegister :: Register -> Gate -> Status Byte
-readRegister _            Zero = Floating
-readRegister (Register x) One  = x
+read :: Register -> Gate -> Status Byte
+read _            Zero = Floating
+read (Register x) One  = x
 
 -- | Writes to the register, with a byte of some status,
 -- gated by a gate-bit.
-writeRegister :: Register -> Status Byte -> Gate -> Register
-writeRegister reg _   Zero = reg
-writeRegister _   bus One  = Register bus
+write :: Register -> Status Byte -> Gate -> Register
+write reg _   Zero = reg
+write _   bus One  = Register bus

@@ -12,7 +12,8 @@ where
 import Flisp.Data.Bit
 import Flisp.Data.Byte
 import Flisp.Data.Nibble
-import Flisp.Data.Register
+import Flisp.Data.Register (Register, Gate)
+import Flisp.Data.Register qualified as Reg
 import Flisp.Data.Status
 
 -- | 16 values of some type
@@ -80,7 +81,7 @@ newtype Memory = Memory (Block MemoryBlock) deriving (Show)
 
 -- | Fill memory with some byte (with status) in all addresses
 fillMemory :: Status Byte -> Memory
-fillMemory = Memory . fillBlock . fillBlock . createRegister
+fillMemory = Memory . fillBlock . fillBlock . Reg.create
 
 -- | Flash memory given a list of bytes. An empty list results
 -- in a fully floating memory. Each byte in the list is mapped to
@@ -104,7 +105,7 @@ fromMemory (Memory m) a = readBlock h block
 
 -- | Read the register at the supplied address.
 readMemory :: Memory -> Address -> Gate -> Status Byte
-readMemory m a = readRegister $ fromMemory m a
+readMemory m a = Reg.read $ fromMemory m a
 
 toMemory :: (Register -> Register) -> Memory -> Address -> Memory
 toMemory writeReg (Memory m) a = Memory $ block (\b -> writeBlock h b writeReg)
@@ -117,11 +118,11 @@ toMemory writeReg (Memory m) a = Memory $ block (\b -> writeBlock h b writeReg)
 setMemory :: Memory -> Address -> Byte -> Memory
 setMemory m a b = toMemory writeReg m a
   where
-    writeReg = const $ createRegister . pure $ b
+    writeReg = const $ Reg.create . pure $ b
 
 -- | Writes to the register at the supplied address.
 writeMemory :: Memory -> Address -> Status Byte -> Gate -> Memory
 writeMemory m _ _ Zero = m
 writeMemory m a bus g = toMemory writeReg m a
   where
-    writeReg = \r -> writeRegister r bus g
+    writeReg = \r -> Reg.write r bus g
