@@ -7,6 +7,8 @@ import Flisp.Data.Byte
 import Flisp.Data.Status
 import Flisp.Data.Register (Register)
 import Flisp.Data.Register qualified as Reg
+import Flisp.Data.Memory (Memory)
+import Flisp.Data.Memory qualified as Mem
 
 genBit :: Gen Bit
 genBit = fromInteger <$> choose (0,1)
@@ -19,3 +21,9 @@ genStatusByte = oneof [pure Floating, Level <$> genByte, pure Conflict]
 
 genRegister :: Gen Register
 genRegister =  Reg.create <$> genStatusByte
+
+genMemoryBytes :: Gen [Byte]
+genMemoryBytes = choose (0,256) >>= \n -> vectorOf n genByte
+
+genMemory :: Gen Memory
+genMemory = Mem.flash <$> genMemoryBytes

@@ -5,6 +5,7 @@ import qualified Data.Bit as Bit
 import qualified Data.Byte as Byte
 import qualified Data.Status as Status
 import qualified Data.Register as Register
+import qualified Data.Memory as Memory
 
 main :: IO ()
 main = hspec spec
@@ -16,3 +17,4 @@ spec = do
     Byte.spec
     Status.spec
     Register.spec
+    Memory.spec
