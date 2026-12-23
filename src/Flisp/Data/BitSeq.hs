@@ -1,9 +1,9 @@
 module Flisp.Data.BitSeq
 (
+  BitSeq,
   bitAt,
   updateBit,
-  modifyBit,
-  addBits
+  modifyBit
 ) where
 
-import Flisp.Data.BitSeq.Type
+import Flisp.Data.BitSeq.Operations

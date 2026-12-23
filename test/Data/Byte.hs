@@ -8,7 +8,7 @@ import Test.QuickCheck
 import Test.HUnit
 
 import Flisp.Data.Byte
-import Flisp.Data.BitSeq
+import Flisp.Data.BitSeq.Operations qualified as Bits
 import Flisp.Data.Bit
 
 import Foreign (fromBool)
@@ -23,9 +23,9 @@ spec = context "Byte" $ do
     it "Addition associative" $ property testAssociative
   context "Comparison to Word8" $ do
     it "Same result on addition" $ property $ \(x :: Word8) (y :: Word8) ->
-      fst (addBits (toByte x) (toByte y) 0) `shouldBe` toByte (x + y)
+      fst (Bits.add (toByte x) (toByte y) 0) `shouldBe` toByte (x + y)
     it "Same result on subtraction" $ property $ \(x :: Word8) (y :: Word8) ->
-      fst (addBits (toByte x) (complement $ toByte y) 1) `shouldBe` toByte (x - y)
+      fst (Bits.add (toByte x) (complement $ toByte y) 1) `shouldBe` toByte (x - y)
 
 -- Generators
 

@@ -10,8 +10,9 @@ import Data.Word (Word8)
 import Data.Bits
 
 import Flisp.Data.Bit
-import qualified Flisp.Data.Bit.Operations as Op
-import Flisp.Data.BitSeq.Type
+import qualified Flisp.Data.Bit.Operations as Bit
+import Flisp.Data.BitSeq
+import qualified Flisp.Data.BitSeq.Operations as Bits
 
 data Byte = Byte { b0, b1, b2, b3, b4, b5, b6, b7 :: Bit }
   deriving (Eq)
@@ -29,20 +30,20 @@ instance BitSeq Byte where
     7 -> x7
     _ -> error $ "bitAt: Byte doesn't have a bit #" ++ show n
 
-  foldrBits op def (Byte x0 x1 x2 x3 x4 x5 x6 x7) =
+  foldr op def (Byte x0 x1 x2 x3 x4 x5 x6 x7) =
     x0 .:. x1 .:. x2 .:. x3 .:. x4 .:. x5 .:. x6 .:. x7 .:. def
     where
       infixr 9 .:.
       (.:.) = op
 
-  mapIndexedBits f (Byte x0 x1 x2 x3 x4 x5 x6 x7) =
+  mapIndexed f (Byte x0 x1 x2 x3 x4 x5 x6 x7) =
     Byte (f 0 x0) (f 1 x1) (f 2 x2) (f 3 x3) (f 4 x4) (f 5 x5) (f 6 x6) (f 7 x7)
 
-  zipWithBits f (Byte x0 x1 x2 x3 x4 x5 x6 x7) (Byte y0 y1 y2 y3 y4 y5 y6 y7) =
+  zipWith f (Byte x0 x1 x2 x3 x4 x5 x6 x7) (Byte y0 y1 y2 y3 y4 y5 y6 y7) =
     Byte (f x0 y0) (f x1 y1) (f x2 y2) (f x3 y3)
          (f x4 y4) (f x5 y5) (f x6 y6) (f x7 y7)
 
-  zipWithAccumLBits f acc0
+  zipWithAccumL f acc0
     (Byte x0 x1 x2 x3 x4 x5 x6 x7) (Byte y0 y1 y2 y3 y4 y5 y6 y7) =
     (acc8, Byte z0 z1 z2 z3 z4 z5 z6 z7)
     where
@@ -55,22 +56,22 @@ instance BitSeq Byte where
       (acc7,z6) = f acc6 x6 y6
       (acc8,z7) = f acc7 x7 y7
 
-  shiftInRBits si (Byte x0 x1 x2 x3 x4 x5 x6 x7) = (Byte x1 x2 x3 x4 x5 x6 x7 si, x0)
-  shiftInLBits si (Byte x0 x1 x2 x3 x4 x5 x6 x7) = (Byte si x0 x1 x2 x3 x4 x5 x6, x7)
+  shiftInR si (Byte x0 x1 x2 x3 x4 x5 x6 x7) = (Byte x1 x2 x3 x4 x5 x6 x7 si, x0)
+  shiftInL si (Byte x0 x1 x2 x3 x4 x5 x6 x7) = (Byte si x0 x1 x2 x3 x4 x5 x6, x7)
 
 instance Show Byte where
-  show = foldrBits (\b acc -> acc ++ show b) ""
+  show = Bits.foldr (\b acc -> acc ++ show b) ""
 
 instance FiniteBits Byte where
   finiteBitSize _ = 8
 
 instance Bits Byte where
 
-  (.&.) = zipWithBits Op.and
-  (.|.) = zipWithBits Op.or
-  xor   = zipWithBits Op.xor
+  (.&.) = Bits.zipWith Bit.and
+  (.|.) = Bits.zipWith Bit.or
+  xor   = Bits.zipWith Bit.xor
 
-  complement = mapBits Op.not
+  complement = Bits.map Bit.not
 
   rotate = error "Byte does not implement rotate!"
 
@@ -79,7 +80,7 @@ instance Bits Byte where
   bit = setBit zeroBits
   setBit = updateBit 1
   clearBit = updateBit 0
-  complementBit = modifyBit Op.not
+  complementBit = modifyBit Bit.not
   testBit = curry $ toBool . (uncurry $ flip bitAt)
 
   bitSizeMaybe = Just . finiteBitSize
@@ -90,7 +91,7 @@ instance Bits Byte where
   shiftR = shiftR'
   shiftL = shiftL'
 
-  popCount = foldrBits (\x acc -> acc + (if toBool x then 1 else 0)) 0
+  popCount = Bits.foldr (\x acc -> acc + (if toBool x then 1 else 0)) 0
 
 instance Num Byte where
 
@@ -101,8 +102,8 @@ instance Num Byte where
       w = fromInteger int :: Word8
       bN' = fromBool . testBit w
 
-  (+) x y = fst $ addBits x y 0
-  (-) x y = fst $ addBits x (complement y) 1
+  (+) x y = fst $ Bits.add x y 0
+  (-) x y = fst $ Bits.add x (complement y) 1
   (*) = error "Byte does not implement (*)!"
   negate = (+1) . complement
 
@@ -115,7 +116,7 @@ instance Bounded Byte where
 
 instance Enum Byte where
   toEnum = fromInteger . toInteger
-  fromEnum = foldrBits (\b acc -> acc * 2 + (fromEnum . toBool $ b)) 0
+  fromEnum = Bits.foldr (\b acc -> acc * 2 + (fromEnum . toBool $ b)) 0
 
 -- Helpers
 
@@ -130,5 +131,5 @@ shiftN' f byte n         = fst $ (applyN (\(byte',_) -> f 0 byte')
   (min n (finiteBitSize (undefined :: Byte)))) (byte, 0)
 
 shiftR', shiftL' :: ShiftNFunc
-shiftR' = shiftN' shiftInRBits
-shiftL' = shiftN' shiftInLBits
+shiftR' = shiftN' Bits.shiftInR
+shiftL' = shiftN' Bits.shiftInL

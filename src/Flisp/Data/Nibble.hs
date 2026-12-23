@@ -9,7 +9,8 @@ import Data.Word (Word8)
 import Data.Bits
 
 import Flisp.Data.Bit
-import Flisp.Data.BitSeq.Type
+import Flisp.Data.BitSeq
+import qualified Flisp.Data.BitSeq.Operations as Bits
 
 data Nibble = Nibble Bit Bit Bit Bit
   deriving (Eq)
@@ -23,16 +24,16 @@ instance BitSeq Nibble where
     3 -> x3
     _ -> error $ "bitAt: Nibble doesn't have a bit #" ++ show n
 
-  foldrBits op def (Nibble x0 x1 x2 x3) =
+  foldr op def (Nibble x0 x1 x2 x3) =
     x0 .:. x1 .:. x2 .:. x3 .:. def
     where
       infixr 9 .:.
       (.:.) = op
 
-  mapIndexedBits f (Nibble x0 x1 x2 x3) =
+  mapIndexed f (Nibble x0 x1 x2 x3) =
     Nibble (f 0 x0) (f 1 x1) (f 2 x2) (f 3 x3)
 
-  zipWithAccumLBits f acc0
+  zipWithAccumL f acc0
     (Nibble x0 x1 x2 x3) (Nibble y0 y1 y2 y3) =
     (acc4, Nibble z0 z1 z2 z3)
     where
@@ -42,7 +43,7 @@ instance BitSeq Nibble where
       (acc4,z3) = f acc3 x3 y3
 
 instance Show Nibble where
-  show = foldrBits (\b acc -> acc ++ show b) ""
+  show = Bits.foldr (\b acc -> acc ++ show b) ""
 
 instance Num Nibble where
 
@@ -53,7 +54,7 @@ instance Num Nibble where
       w = fromInteger int :: Word8
       bN' = fromBool . testBit w
 
-  (+) x y = fst $ addBits x y 0
+  (+) x y = fst $ Bits.add x y 0
   (-) = error "Nibble does not implement (-)!"
   (*) = error "Nibble does not implement (*)!"
   negate = error "Nibble does not implement complement!"
