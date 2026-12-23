@@ -1,22 +1,24 @@
-module Flisp.Memory
+module Flisp.Data.Memory
 (
   Memory,
+  Address,
   flashMemory,
-  memoryValue,
   readMemory,
   setMemory,
   writeMemory
 )
 where
 
+import Flisp.Data.Bit
 import Flisp.Data.Byte
 import Flisp.Data.Nibble
 import Flisp.Data.Register
-import Flisp.Data.Bus
+import Flisp.Data.Status
 
 -- | 16 values of some type
-data Block a = Block { v0, v1, v2, v3, v4, v5, v6, v7, v8,
-                       v9, v10, v11, v12, v13, v14, v15 :: a }
+data Block a = Block { v0, v1, v2,  v3,  v4,  v5,  v6,  v7
+                     , v8, v9, v10, v11, v12, v13, v14, v15 :: a
+                     }
   deriving (Show)
 
 type Address = Byte
@@ -76,55 +78,50 @@ type MemoryBlock = Block Register
 -- Split into 16 memory blocks, each with 16 registers.
 newtype Memory = Memory (Block MemoryBlock) deriving (Show)
 
--- | Fill memory with some byte in all addresses
-fillMemory :: Byte -> Memory
+-- | Fill memory with some byte (with status) in all addresses
+fillMemory :: Status Byte -> Memory
 fillMemory = Memory . fillBlock . fillBlock . createRegister
 
 -- | Flash memory given a list of bytes. An empty list results
--- in a fully zeroed memory. Each byte in the list is mapped to
+-- in a fully floating memory. Each byte in the list is mapped to
 -- an address depending on it's index in the list. The address
 -- space matches the index space, and given a list of length greater
 -- than 256, elements past the index 255 will simply be discarded.
 flashMemory :: [Byte] -> Memory
 flashMemory bytes
-  = foldr (\(a, b) acc
-      -> writeMemory acc a (writeBus b) 1)
-    (fillMemory 0) indexed
+  = foldr (\(a, b) acc -> setMemory acc a b)
+    (fillMemory Floating) indexed
   where
     -- Here is where values past the index 255 are discarded,
     -- thanks to zip.
     indexed = zip [minBound .. maxBound] bytes
 
 fromMemory :: Memory -> Address -> Register
-fromMemory (Memory m) a = readBlock f block
+fromMemory (Memory m) a = readBlock h block
   where
-    (f,s) = splitAddress a
-    block = readBlock s m
+    (h,l) = splitAddress a
+    block = readBlock l m
 
--- | Reads the underlying register's value as a byte from a
--- given address.
-memoryValue :: Memory -> Address -> Byte
-memoryValue m a = registerValue $ fromMemory m a
-
--- | Read the register at the supplied address to the bus.
-readMemory :: Memory -> Address -> Gate -> Bus
+-- | Read the register at the supplied address.
+readMemory :: Memory -> Address -> Gate -> Status Byte
 readMemory m a = readRegister $ fromMemory m a
 
 toMemory :: (Register -> Register) -> Memory -> Address -> Memory
-toMemory writeReg (Memory m) a = Memory $ block (\b -> writeBlock f b writeReg)
+toMemory writeReg (Memory m) a = Memory $ block (\b -> writeBlock h b writeReg)
   where
-    (f,s) = splitAddress a
-    block = writeBlock s m
+    (h,l) = splitAddress a
+    block = writeBlock l m
 
--- | Set the underlying register's value to a given byte at a
+-- | Set the register's value to a given byte at a
 -- given address.
 setMemory :: Memory -> Address -> Byte -> Memory
 setMemory m a b = toMemory writeReg m a
   where
-    writeReg = const $ createRegister b
+    writeReg = const $ createRegister . pure $ b
 
--- | Writes to the register at the supplied address from the bus.
-writeMemory :: Memory -> Address -> Bus -> Gate -> Memory
+-- | Writes to the register at the supplied address.
+writeMemory :: Memory -> Address -> Status Byte -> Gate -> Memory
+writeMemory m _ _ Zero = m
 writeMemory m a bus g = toMemory writeReg m a
   where
     writeReg = \r -> writeRegister r bus g
