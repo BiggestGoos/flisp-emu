@@ -2,43 +2,35 @@ module Flisp.Data.Register
 (
   Register,
   createRegister,
-  registerValue,
+  Gate,
   readRegister,
   writeRegister,
-  Gate
 ) where
 
-import Data.Maybe
-
-import Flisp.Data.Byte
 import Flisp.Data.Bit
-import Flisp.Data.Bus
+import Flisp.Data.Byte
+import Flisp.Data.Status
 
--- | Encapsulates a Byte into a data type with some bus interfaces.
-newtype Register = Register Byte
+-- | Encapsulates a byte with a status.
+newtype Register = Register (Status Byte)
+  deriving (Show)
 
-instance Show Register where
-  show (Register b) = show b
-
--- | Creates a register, initialized with a Byte.
-createRegister :: Byte -> Register
+-- | Creates a register, initialized with a byte of some status.
+createRegister :: Status Byte -> Register
 createRegister = Register
 
--- | Reads the underlying Byte value of the register.
-registerValue :: Register -> Byte
-registerValue (Register b) = b
-
+-- | Gate bit for interacting with registers. 'One' means open,
+-- and 'Zero' means closed.
 type Gate = Bit
 
--- | Reads the register to the bus.
-readRegister :: Register -> Gate -> Bus
-readRegister _            Zero = emptyBus
-readRegister (Register x) One  = writeBus x
+-- | Reads the register, gated by a gate-bit,
+-- giving a byte with some status.
+readRegister :: Register -> Gate -> Status Byte
+readRegister _            Zero = Floating
+readRegister (Register x) One  = x
 
--- | Writes to the register from the bus.
-writeRegister :: Register -> Bus -> Gate -> Register
-writeRegister _ bus One
-  | b /= Nothing = createRegister $ fromJust b
-  where
-    b = readBus bus
-writeRegister reg _ _ = reg
+-- | Writes to the register, with a byte of some status,
+-- gated by a gate-bit.
+writeRegister :: Register -> Status Byte -> Gate -> Register
+writeRegister reg _   Zero = reg
+writeRegister _   bus One  = Register bus
