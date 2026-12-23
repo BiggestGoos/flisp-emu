@@ -2,12 +2,14 @@ module Flisp.Data.Memory
 (
   Memory,
   Address,
-  flashMemory,
-  readMemory,
-  setMemory,
-  writeMemory
+  flash,
+  read,
+  set,
+  write
 )
 where
+
+import Prelude hiding (read)
 
 import Flisp.Data.Bit
 import Flisp.Data.Byte
@@ -88,9 +90,9 @@ fillMemory = Memory . fillBlock . fillBlock . Reg.create
 -- an address depending on it's index in the list. The address
 -- space matches the index space, and given a list of length greater
 -- than 256, elements past the index 255 will simply be discarded.
-flashMemory :: [Byte] -> Memory
-flashMemory bytes
-  = foldr (\(a, b) acc -> setMemory acc a b)
+flash :: [Byte] -> Memory
+flash bytes
+  = foldr (\(a, b) acc -> set acc a b)
     (fillMemory Floating) indexed
   where
     -- Here is where values past the index 255 are discarded,
@@ -104,8 +106,8 @@ fromMemory (Memory m) a = readBlock h block
     block = readBlock l m
 
 -- | Read the register at the supplied address.
-readMemory :: Memory -> Address -> Gate -> Status Byte
-readMemory m a = Reg.read $ fromMemory m a
+read :: Memory -> Address -> Gate -> Status Byte
+read m a = Reg.read $ fromMemory m a
 
 toMemory :: (Register -> Register) -> Memory -> Address -> Memory
 toMemory writeReg (Memory m) a = Memory $ block (\b -> writeBlock h b writeReg)
@@ -115,14 +117,14 @@ toMemory writeReg (Memory m) a = Memory $ block (\b -> writeBlock h b writeReg)
 
 -- | Set the register's value to a given byte at a
 -- given address.
-setMemory :: Memory -> Address -> Byte -> Memory
-setMemory m a b = toMemory writeReg m a
+set :: Memory -> Address -> Byte -> Memory
+set m a b = toMemory writeReg m a
   where
     writeReg = const $ Reg.create . pure $ b
 
 -- | Writes to the register at the supplied address.
-writeMemory :: Memory -> Address -> Status Byte -> Gate -> Memory
-writeMemory m _ _ Zero = m
-writeMemory m a bus g = toMemory writeReg m a
+write :: Memory -> Address -> Status Byte -> Gate -> Memory
+write m _ _ Zero = m
+write m a bus g = toMemory writeReg m a
   where
     writeReg = \r -> Reg.write r bus g
