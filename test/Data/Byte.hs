@@ -5,13 +5,12 @@ import Data.Bits
 
 import Test.Hspec
 import Test.QuickCheck
-import Test.HUnit
+
+import Misc.Generators
 
 import Flisp.Data.Byte
 import Flisp.Data.BitSeq.Operations qualified as Bits
 import Flisp.Data.Bit
-
-import Foreign (fromBool)
 
 spec :: Spec
 spec = context "Byte" $ do
@@ -29,14 +28,8 @@ spec = context "Byte" $ do
 
 -- Generators
 
-genBit :: Gen Bit
-genBit = fromInteger <$> choose (0,1)
-
 instance Arbitrary Bit where
   arbitrary = genBit
-
-genByte :: Gen Byte
-genByte = fromInteger <$> choose (0,255)
 
 instance Arbitrary Byte where
   arbitrary = genByte
@@ -61,11 +54,6 @@ instance Enum Bit where
   toEnum _ = One
   fromEnum Zero = 0
   fromEnum One = 1
-
-showBits :: (FiniteBits a, Bits a) => a -> String
-showBits b = foldr (\i acc -> acc ++ show (fromBool $ b `testBit` i :: Int)) "" [0 .. count - 1]
-  where
-    count = finiteBitSize b
 
 allBytes :: [Byte]
 allBytes = [minBound .. maxBound]

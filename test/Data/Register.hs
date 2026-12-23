@@ -3,6 +3,8 @@ module Data.Register (spec) where
 import Test.Hspec
 import Test.QuickCheck
 
+import Misc.Generators
+
 import Flisp.Data.Byte
 import Flisp.Data.Status
 import Flisp.Data.Register (Register)
@@ -21,20 +23,8 @@ spec = context "Register" $ do
 
 -- Generators
 
-genByte :: Gen Byte
-genByte = fromInteger <$> choose (0,255)
-
-instance Arbitrary Byte where
-  arbitrary = genByte
-
-genStatusByte :: Gen (Status Byte)
-genStatusByte = oneof [pure Floating, Level <$> arbitrary, pure Conflict]
-
 instance Arbitrary (Status Byte) where
   arbitrary = genStatusByte
-
-genRegister :: Gen Register
-genRegister =  Reg.create <$> arbitrary
 
 instance Arbitrary Register where
   arbitrary = genRegister
