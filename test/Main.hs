@@ -7,6 +7,8 @@ import qualified Data.Status as Status
 import qualified Data.Register as Register
 import qualified Data.Memory as Memory
 
+import qualified Components.ALU as ALU
+
 main :: IO ()
 main = hspec spec
 
@@ -18,3 +20,5 @@ spec = do
     Status.spec
     Register.spec
     Memory.spec
+  describe "Components" $ do
+    ALU.spec

@@ -66,7 +66,7 @@ alu f d e c = testNZ <$> case f of
   5  -> zipStatus (fst <$> result, flags)
     where
       result = Bits.add . complement <$> d <*> pure 0 <*> c
-      c' = fromBool . (0 ==) <$> d
+      c' = fromBool . (0 /=) <$> d
       v' = fromBool . (0b10000000 ==) <$> d
       flags = Nibble <$> c' <*> v' <*> pure 0 <*> pure 0
   6  -> zipStatus ((.|.) <$> d <*> e, pure 0)
@@ -83,9 +83,9 @@ alu f d e c = testNZ <$> case f of
   14 -> zipStatus (u, Nibble <$> c' <*> v <*> pure 0 <*> pure 0)
     where
       v = (|+|) <$> c <*> (bitAt 7 <$> d)
-      (u, c') = F.unzip $ Bits.shiftInL <$> c <*> d
+      (u, c') = F.unzip $ Bits.shiftInR <$> c <*> d
   15 -> zipStatus (u, Nibble <$> c' <*> v <*> pure 0 <*> pure 0)
     where
       v = pure 0
-      (u, c') = F.unzip $ Bits.shiftInL <$> c <*> d
+      (u, c') = F.unzip $ Bits.shiftInR <$> (bitAt 7 <$> d) <*> d
   _  -> undefined
