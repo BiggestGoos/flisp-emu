@@ -1,81 +1,68 @@
-module Flisp (
-  Datapath.Datapath(..),
-  Memory.Memory,
-  ControlUnit.ControlUnit(..),
-  Counter.Counter(..),
-  Inputs.Inputs(..),
+module Flisp
+(
   Flisp,
   flash,
-  write,
-  output,
-  clock,
-  clock',
+  flash',
+  reflash,
   reset,
-  interruptRequest,
-  controlSignals,
+  InputIO,
+  IOPort,
+  clock,
+  readOutput,
+  requestInterrupt,
+  interruptAcknowledged
 ) where
 
-import qualified Types.Byte as Byte
-import qualified Types.Bit as Bit
-import qualified Types.Memory as Memory
-import qualified Types.Inputs as Inputs
-import qualified Datapath
-import qualified ControlUnit
-import qualified Counter
-import qualified Instructions
+import Flisp.Data.Status
+import Flisp.Data.Byte
+import Flisp.Data.Memory (Memory)
+import Flisp.Data.Memory qualified as Mem
+import Flisp.ControlUnit (ControlUnit)
+import Flisp.ControlUnit (InputIO, IOPort)
+import Flisp.ControlUnit qualified as CU
 
-type Flisp = ControlUnit.ControlUnit
+-- | The FLISP, "FLexible Instruction Set Processor"
+type Flisp = ControlUnit
 
-flash :: [Int] -> Flisp
-flash input =
-  let
-    memory = Memory.fromList (map (\ int -> Byte.fromInt int) input)
-  in
-    ControlUnit.flash memory
+-- | Flash a new Flisp given some memory.
+flash :: Memory -> Flisp
+flash = CU.flash
 
-write :: Int -> Int -> Flisp -> Flisp
-write input index (ControlUnit.ControlUnit {
-  counter,
-  datapath = datapath@(Datapath.Datapath {
-    memory
-  })
-}) =
-  let
-    newMemory = Memory.write memory (Byte.fromInt index) Bit.One (Byte.fromInt input)
-  in
-    ControlUnit.ControlUnit {
-      counter = counter,
-      datapath = Datapath.reflash newMemory datapath,
-      irq = Just Bit.Zero
-    }
+-- | Flash a new Flisp given a list of Int.
+--
+-- Each Int will be interpreted as a byte by simply taking the 8
+-- least significant bits.
+--
+-- The list can be any length, shorter than 256 results in the unspecified
+-- addresses being left floating. The address space matches the index space,
+-- so the floating addresses will start from the back.
+--
+-- If the given list is longer than 256,
+-- the tail beyond 256 is simply igronerd.
+flash' :: [Int] -> Flisp
+flash' = CU.flash . Mem.flash . map toEnum
 
-output :: Flisp -> (Byte.Byte, Byte.Byte)
-output (ControlUnit.ControlUnit {
-  datapath = (Datapath.Datapath {
-    memory
-  })
-}) =
-  let
-    fb = case Memory.read memory (Byte.fromInt 0xfb) Bit.One of
-      Nothing -> Byte.zero
-      (Just fb') -> fb'
-    fc = case Memory.read memory (Byte.fromInt 0xfc) Bit.One of
-      Nothing -> Byte.zero
-      (Just fc') -> fc'
-  in
-    (fb, fc)
+-- | Reflash an existing Flisp. Only changes the memory to the given one,
+-- changes nothing else.
+reflash :: Flisp -> Memory -> Flisp
+reflash = CU.reflash
 
-clock :: Flisp -> Flisp
-clock prev = ControlUnit.clock prev (Byte.zero, Byte.zero)
-
-clock' :: Flisp -> (Byte.Byte, Byte.Byte) -> Flisp
-clock' prev externalInputs = ControlUnit.clock prev externalInputs
-
+-- | Resets the internal counter, while keeping all other state the same.
 reset :: Flisp -> Flisp
-reset flisp = ControlUnit.reset flisp
+reset = CU.reset
 
-interruptRequest :: Flisp -> Flisp
-interruptRequest flisp = ControlUnit.interruptRequest flisp
+-- | Run a clock-cycle for a given Flisp, with the input to it's IO ports.
+clock :: Flisp -> InputIO -> Flisp
+clock = CU.clock
 
-controlSignals :: Flisp -> Instructions.ControlSignals
-controlSignals flisp = ControlUnit.controlSignals flisp
+-- | Read the given IO port from the Flisp.
+readOutput :: Flisp -> IOPort -> Status Byte
+readOutput = CU.readOutput
+
+-- | Request a hardware interrupt.
+requestInterrupt :: Flisp -> Flisp
+requestInterrupt = CU.requestInterrupt
+
+-- | Test whether a hardware interrupt was acknowleged on the previous clock-cycle.
+interruptAcknowledged :: Flisp -> Status Bool
+interruptAcknowledged = CU.interruptAcknowledged
