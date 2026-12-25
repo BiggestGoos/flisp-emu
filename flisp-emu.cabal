@@ -53,41 +53,53 @@ extra-doc-files:    CHANGELOG.md
 common warnings
     ghc-options: -Wall
 
-library
+library flisp-internal
     -- Import common warning flags.
     import:           warnings
 
-    -- Modules exported by the library.
-    exposed-modules: Flisp Flisp.Bit Flisp.Byte
+    hs-source-dirs: src
 
-    -- Modules included in this library but not exported.
-    other-modules:
-      Types.Bit
-      Types.Bit.Type
-      Types.Bit.Operations
-      Types.Byte
-      Types.Byte.Type
-      Types.Byte.Operations
-      Types.Bus
-      Types.Register
-      Types.Memory
-      Types.Inputs.Type
-      Types.Inputs.Constants
-      Types.Inputs
-      ALU
-      Datapath
-      Counter
-      Instructions
-      ControlUnit
+    exposed-modules:
+      Flisp
+      Flisp.Data.Bit
+      Flisp.Data.Bit.Type
+      Flisp.Data.Bit.Operations
+      Flisp.Data.BitSeq
+      Flisp.Data.BitSeq.Operations
+      Flisp.Data.Nibble
+      Flisp.Data.Byte
+      Flisp.Data.Status
+      Flisp.Data.Register
+      Flisp.Data.Memory
+      Flisp.Data.ControlSignals
+      Flisp.Data.ControlUnit.Interrupt
+      Flisp.ALU
+      Flisp.DataPath
+      Flisp.Counter
+      Flisp.ControlUnit
+      Flisp.ControlSignals
+      Flisp.ControlSignals.Instructions
 
-    -- LANGUAGE extensions used by modules in this package.
-    -- other-extensions:
-
-    -- Other library packages from which modules are imported.
     build-depends:    base ^>=4.20.2.0
 
-    -- Directories containing source files.
-    hs-source-dirs:   src
+    default-language: GHC2024
+
+library
+
+    build-depends: flisp-emu:flisp-internal
+
+    -- Modules exported by the library.
+    reexported-modules:
+      Flisp,
+      Flisp.Data.Bit,
+      Flisp.Data.Bit.Operations,
+      Flisp.Data.BitSeq,
+      Flisp.Data.BitSeq.Operations,
+      Flisp.Data.Nibble,
+      Flisp.Data.Byte,
+      Flisp.Data.Status,
+      Flisp.Data.Memory,
+      Flisp.Data.ControlSignals,
 
     -- Base language which the package is written in.
     default-language: GHC2024
@@ -101,9 +113,9 @@ executable flisp-emu
 
     -- Modules included in this executable, other than Main.
     other-modules:
-        Parse.S19
-        Output
-        Utils
+        --Parse.S19
+        --Output
+        --Utils
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:
@@ -128,7 +140,17 @@ test-suite flisp-emu-test
     default-language: GHC2024
 
     -- Modules included in this executable, other than Main.
-    -- other-modules:
+    other-modules:
+        Misc.Generators
+        Data.Bit
+        Data.Byte
+        Data.Status
+        Data.Register
+        Data.Memory
+        Components.ALU
+
+    ghc-options:
+        -Wno-orphans
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:
@@ -145,4 +167,7 @@ test-suite flisp-emu-test
     -- Test dependencies.
     build-depends:
         base ^>=4.20.2.0,
-        flisp-emu
+        flisp-emu:flisp-internal,
+        hspec,
+        HUnit,
+        QuickCheck
