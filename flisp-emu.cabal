@@ -79,6 +79,9 @@ library flisp-internal
       Flisp.ControlUnit
       Flisp.ControlSignals
       Flisp.ControlSignals.Instructions
+      Flisp.Access
+      Flisp.Access.Introspection
+      Flisp.Access.Manipulation
 
     build-depends:    base ^>=4.20.2.0
 
@@ -100,6 +103,9 @@ library
       Flisp.Data.Status,
       Flisp.Data.Memory,
       Flisp.Data.ControlSignals,
+      Flisp.Access,
+      Flisp.Access.Introspection,
+      Flisp.Access.Manipulation
 
     -- Base language which the package is written in.
     default-language: GHC2024
@@ -113,9 +119,9 @@ executable flisp-emu
 
     -- Modules included in this executable, other than Main.
     other-modules:
-        --Parse.S19
-        --Output
-        --Utils
+        Parse.S19
+        Output
+        Utils
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:

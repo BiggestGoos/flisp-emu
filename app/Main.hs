@@ -3,7 +3,7 @@ module Main (main) where
 import System.Environment (getArgs)
 import System.Directory
 
-import Flisp
+import Flisp qualified as Flisp
 
 import Output
 import Parse.S19
@@ -22,5 +22,5 @@ main = do
       then do
         contents <- readFile path
         let memory = parse $ lines contents
-        runFlisp $ flash memory
+        runFlisp $ Flisp.flash' memory
       else putStrLn $ path ++ " does NOT exist!"
