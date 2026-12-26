@@ -3,6 +3,7 @@ module Flisp.Counter
   Counter,
   reset,
   read,
+  set,
   clock
 ) where
 
@@ -24,6 +25,10 @@ reset = Counter $ Nibble 0 0 0 0
 -- | Reads the counters value to a nibble.
 read :: Counter -> Nibble
 read (Counter n) = n
+
+-- | Sets the counters value, to the given nibble.
+set :: Nibble -> Counter
+set = Counter
 
 -- | Increments the counter by one.
 --
