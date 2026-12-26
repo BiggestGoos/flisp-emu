@@ -4,7 +4,7 @@ module Flisp.Data.Nibble
 )
 where
 
-import Foreign.Marshal.Utils (fromBool)
+import Foreign.Marshal.Utils (fromBool, toBool)
 import Data.Word (Word8)
 import Data.Bits
 
@@ -61,3 +61,11 @@ instance Num Nibble where
 
   abs = id
   signum = id
+
+instance Bounded Nibble where
+  minBound = Nibble 0 0 0 0
+  maxBound = Nibble 1 1 1 1
+
+instance Enum Nibble where
+  toEnum = fromInteger . toInteger
+  fromEnum = Bits.foldr (\b acc -> acc * 2 + (fromEnum . toBool $ b)) 0
